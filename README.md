@@ -101,9 +101,9 @@ bunx tsc --noEmit
 | --- | --- |
 | `src/tui.tsx` | Plugin entry: event subscriptions, slot and slash command registration, panel rendering |
 | `src/state.ts` | Pure state machine: merge, reset, truncate, and evict sessions |
-| `src/state.test.ts` | Unit tests for the state machine |
-| `src/tui.test.ts` | Tests for panel visibility and slot registration |
-| `src/layout.test.ts` | Layout test for auto-fitting the panel to the sidebar |
+| `test/state.test.ts` | Unit tests for the state machine |
+| `test/tui.test.ts` | Tests for panel visibility and slot registration |
+| `test/layout.test.ts` | Layout test for auto-fitting the panel to the sidebar |
 
 To test a local checkout, point `cli.json` at the directory instead of the published package.
 

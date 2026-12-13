@@ -101,9 +101,9 @@ bunx tsc --noEmit
 | --- | --- |
 | `src/tui.tsx` | 插件入口：订阅事件、注册槽位与斜杠指令、渲染面板 |
 | `src/state.ts` | 纯状态机：合并 started/delta/ended，截断与淘汰 |
-| `src/state.test.ts` | 状态机单元测试 |
-| `src/tui.test.ts` | 面板开关与槽位注册测试 |
-| `src/layout.test.ts` | 面板高度自适应侧栏的布局测试 |
+| `test/state.test.ts` | 状态机单元测试 |
+| `test/tui.test.ts` | 面板开关与槽位注册测试 |
+| `test/layout.test.ts` | 面板高度自适应侧栏的布局测试 |
 
 本地调试时，把 `cli.json` 的插件项指向本目录，而不是已发布的包名。
 

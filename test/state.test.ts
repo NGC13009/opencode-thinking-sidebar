@@ -2,7 +2,7 @@
 // Copyright (C) 2026 NGC13009
 
 import { describe, expect, test } from "bun:test"
-import { applyReasoning, type Thinking } from "./state"
+import { applyReasoning, type Thinking } from "../src/state"
 
 const limits = { now: 1, maxChars: 1_000, maxSessions: 4 }
 

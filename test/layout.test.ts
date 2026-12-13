@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test"
 import { BoxRenderable, ScrollBoxRenderable } from "@opentui/core"
 import { createTestRenderer } from "@opentui/core/testing"
-import { fitPanelHeight } from "./tui"
+import { fitPanelHeight } from "../src/tui"
 
 /** 复刻宿主侧栏：标题 + 可滚动内容区（多条内容 + 本插件面板）+ 页脚。 */
 async function sidebar(preceding: number[], viewport: number) {

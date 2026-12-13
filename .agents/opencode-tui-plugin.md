@@ -2,6 +2,7 @@
 
 - 有时候用户会启动多个进程去修改本仓库，因此当你发现一些文件似乎发生变动的话，这是正常的，因为大家在协作工作。
 - 本仓库是 TUI-only 插件：只导出 `./tui`，通过全局 `~/.config/opencode/cli.json` 的 `plugins` 绝对路径加载，不经过 server。
+- 自动测试统一放在根目录 `test/`，不要和 `src/` 源码混放；测试通过 `../src/*` 引用源码，`tsconfig.json` 的 `include` 只覆盖 `src`。
 - `sidebar.content` 槽位挂在内置 `scrollbox` 内部的 `<box gap={1}>` 里；`append` 可能落在折叠线以下，需要第一眼可见时用 `prepend`。
 - 侧栏默认 `session.sidebar: "auto"`，终端可用宽度 > 120 列才显示；否则只能通过命令面板的 Show sidebar 打开。
 - reasoning 事件：`session.reasoning.started / delta / ended`。delta 数据是 `{ sessionID, assistantMessageID, ordinal, delta }`，ended 带完整 `text`。

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test"
 import type { Context } from "@opencode/plugin/tui"
-import plugin, { resolveHeight } from "./tui"
+import plugin, { resolveHeight } from "../src/tui"
 
 interface Command {
   slash?: { name: string }
