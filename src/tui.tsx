@@ -1,7 +1,7 @@
 /** @jsxImportSource @opentui/solid */
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 NGC13009
-import { BoxRenderable, ScrollBoxRenderable, TextRenderable, TextAttributes } from "@opentui/core"
+import { BoxRenderable, CliRenderEvents, type CliRenderer, ScrollBoxRenderable, TextRenderable, TextAttributes } from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
 import type { ResolvedTheme } from "@opencode/theme/tui"
 import { Show, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js"
@@ -87,7 +87,13 @@ export default Plugin.define({
           // 放在侧栏内容末尾；与同样 append 的插件之间由 plugins 的启用顺序决定。
           append: "sidebar.content",
           render: ({ sessionID }) => (
-            <ThinkingPanel sessionID={sessionID} state={snapshot} theme={context.theme} height={height} />
+            <ThinkingPanel
+              sessionID={sessionID}
+              state={snapshot}
+              theme={context.theme}
+              height={height}
+              renderer={context.renderer}
+            />
           ),
         })
       } else if (release) {
@@ -144,6 +150,7 @@ export function ThinkingPanel(props: {
   state: () => Record<string, Thinking>
   theme: ResolvedTheme
   height: number
+  renderer: CliRenderer
 }) {
   const current = () => props.state()[props.sessionID]
   // 贴底跟随是面板自己的状态：用户上滚时暂停，回到底部或开始新一轮时恢复。
@@ -154,32 +161,43 @@ export function ThinkingPanel(props: {
   let panel: BoxRenderable | undefined
   let body: TextRenderable | undefined
   let host: ScrollBoxRenderable | undefined
-  let pending = false
+  // 上次贴合时看到的视口高度与面板起点；任一变化都说明可用高度变了。
+  let seen: { viewport: number; top: number } | undefined
   // 平滑跟随控制器；滚动位置由它逐行推进，而不是让 scrollbox 直接贴底。
   const follower = new SmoothFollow()
   // 上一次由自动跟随写入的滚动行；用于区分用户手动滚动。
   let shown = 0
 
-  const read = () => {
+  /**
+   * 侧栏内容不足一屏时，OpenTUI 会把内容高度夹到视口高度，上面的条目再变矮就收不到
+   * `resize`；所以逐帧比较真实布局，变了就重新贴合。
+   */
+  const fit = () => {
+    if (props.height !== AUTO_HEIGHT) return
     if (!panel || !host || panel.isDestroyed || host.isDestroyed) return
-    setFitted(fitPanelHeight(host.viewport.height, panel.getLayout().top))
+    const viewport = host.viewport.height
+    const top = panel.getLayout().top
+    if (seen?.viewport === viewport && seen.top === top) return
+    seen = { viewport, top }
+    setFitted(fitPanelHeight(viewport, top))
   }
 
-  // 布局在帧末才稳定，所以统一等 afterLayout 再读尺寸。
-  const measure = () => {
-    if (!host || host.isDestroyed || pending) return
-    pending = true
-    host.afterLayout(() => {
-      pending = false
-      read()
-    })
+  const sync = () => {
+    if (props.height !== AUTO_HEIGHT) return
+    const next = panel && !panel.isDestroyed ? findScrollBox(panel) : undefined
+    if (next === host) return
+    host = next
+    seen = undefined
   }
 
-  const detach = () => {
-    if (!host || host.isDestroyed) return
-    host.viewport.off("resize", measure)
-    host.content.off("resize", measure)
-    host = undefined
+  // 挂载或换宿主之后，下一次渲染的帧回调里才有可信的布局；固定高度不需要测量。
+  if (props.height === AUTO_HEIGHT) {
+    const onFrame = () => {
+      sync()
+      fit()
+    }
+    props.renderer.on(CliRenderEvents.FRAME, onFrame)
+    onCleanup(() => props.renderer.off(CliRenderEvents.FRAME, onFrame))
   }
 
   // 写入整数滚动行，并记录自动跟随的当前位置。
@@ -204,22 +222,6 @@ export function ThinkingPanel(props: {
     }
     follower.reset(performance.now(), contentRows(), top)
     apply(top)
-  }
-
-  const sync = () => {
-    if (props.height !== AUTO_HEIGHT) return
-    const next = panel && !panel.isDestroyed ? findScrollBox(panel) : undefined
-    if (next === host) {
-      measure()
-      return
-    }
-    detach()
-    host = next
-    if (!host) return
-    // 视口高度变化来自终端或侧栏布局；内容高度变化来自排在前面的侧栏条目。
-    host.viewport.on("resize", measure)
-    host.content.on("resize", measure)
-    measure()
   }
 
   // 只有轮次真正变化时才重置；snapshot 每次刷新都会换对象，不能直接听它。
@@ -271,7 +273,6 @@ export function ThinkingPanel(props: {
     if (top !== undefined) apply(top)
   }, FOLLOW.tickMs)
 
-  onCleanup(detach)
   onCleanup(() => clearInterval(timer))
 
   return (
@@ -280,8 +281,6 @@ export function ThinkingPanel(props: {
         <box
           ref={(value: BoxRenderable) => {
             panel = value
-            // Solid 在插入父节点前就调用 ref；等当前渲染结束再往上找宿主滚动区。
-            queueMicrotask(sync)
           }}
           flexDirection="column"
           flexShrink={0}
@@ -295,9 +294,8 @@ export function ThinkingPanel(props: {
           <scrollbox
             ref={(value: ScrollBoxRenderable) => {
               box = value
-              // Solid 在插入父节点前就调用 ref；等当前渲染结束再往上找宿主滚动区。
+              // Solid 在插入父节点前就调用 ref；等当前渲染结束再读布局。
               queueMicrotask(() => {
-                sync()
                 if (!box || box.isDestroyed) return
                 // 首次出现时沿用旧的贴底行为：已经有内容就直接看到末尾。
                 box.afterLayout(() => {

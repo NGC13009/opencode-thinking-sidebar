@@ -108,6 +108,8 @@ bunx tsc --noEmit
 | `test/tui.test.ts` | Tests for panel visibility and slot registration |
 | `test/follow.test.ts` | Tests for follow speed, step size, and buffering |
 | `test/layout.test.ts` | Layout test for auto-fitting the panel to the sidebar |
+| `test/autofit.test.tsx` | Component test for refitting the panel when the sidebar's free space changes |
+| `test/scroll.test.tsx` | Component test for the smooth follow during streaming |
 
 To test a local checkout, point `cli.json` at the directory instead of the published package.
 

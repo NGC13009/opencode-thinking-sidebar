@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Auto height now refits as soon as the sidebar's free space changes. When the content above the panel is shorter than the viewport, the scrollbox clamps the content height, so no `resize` fired and the panel kept the space it was given until it next remounted. The panel now compares its real layout on each rendered frame and refits when the viewport height or its own start row moved.
+
 ## [1.0.0] - 2026-12-13
 
 ### Added

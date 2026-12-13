@@ -108,6 +108,8 @@ bunx tsc --noEmit
 | `test/tui.test.ts` | 面板开关与槽位注册测试 |
 | `test/follow.test.ts` | 平滑跟随的速度、步进与缓冲测试 |
 | `test/layout.test.ts` | 面板高度自适应侧栏的布局测试 |
+| `test/autofit.test.tsx` | 侧栏可用空间变化时面板重新贴合的组件测试 |
+| `test/scroll.test.tsx` | 流式输出时平滑跟随的组件测试 |
 
 本地调试时，把 `cli.json` 的插件项指向本目录，而不是已发布的包名。
 

@@ -4,7 +4,7 @@
 /** @jsxImportSource @opentui/solid */
 import { describe, expect, test } from "bun:test"
 import { type Renderable, ScrollBoxRenderable } from "@opentui/core"
-import { testRender } from "@opentui/solid"
+import { testRender, useRenderer } from "@opentui/solid"
 import { createSignal } from "solid-js"
 import type { Thinking } from "../src/state"
 import { ThinkingPanel } from "../src/tui"
@@ -19,6 +19,15 @@ function find<T>(node: Renderable, type: abstract new (...args: never[]) => T): 
 }
 
 const theme = { text: { base: "#ffffff", muted: "#888888" } } as never
+
+/** 面板需要宿主渲染器来逐帧读取布局；测试里从上下文取。 */
+function Panel(props: { state: () => Record<string, Thinking>; height: number }) {
+  const renderer = useRenderer()
+  return (
+    <ThinkingPanel sessionID="ses" state={props.state} theme={theme} height={props.height} renderer={renderer} />
+  )
+}
+
 
 /** 按真实事件节奏更新 snapshot，确保文本和轮次 key 都走 Solid 的响应式更新。 */
 function entry(lines: string[]): Record<string, Thinking> {
@@ -37,7 +46,7 @@ describe("平滑跟随集成", () => {
   test("流式输出时持续跟随，手动滚动后暂停并在回底后恢复", async () => {
     const [state, setState] = createSignal<Record<string, Thinking>>(entry(["line 0"]))
     const setup = await testRender(
-      () => <ThinkingPanel sessionID="ses" state={state} theme={theme} height={4} />,
+      () => <Panel state={state} height={4} />,
       { width: 40, height: 20 },
     )
     const box = find(setup.renderer.root, ScrollBoxRenderable)

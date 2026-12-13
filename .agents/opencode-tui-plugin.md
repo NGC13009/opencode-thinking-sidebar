@@ -22,3 +22,5 @@
 - `on(accessor, fn)` 只要 accessor 依赖的信号变化就会执行，不会比较 accessor 的返回值；用“sessionID:ordinal”这类派生 key 驱动重置时，必须先用 `createMemo` 包一层，否则每次 snapshot 刷新都会重置滚动位置。
 - `stickyScroll` 在内容增长时会瞬间贴底；要实现逐行平滑跟随必须关闭它，自己用 `scrollHeight - viewport.height` 计算目标，并保证每个 tick 最多推进一行。
 - `scrollbox.scrollHeight` 在内容不足一屏时等于视口高度，而不是文本实际高度；用高度差估计内容增长速度要先等真正溢出，否则会把夹取区间算成零增长。
+- `scrollbox.content` 的高度同样会夹到视口高度，所以 `content`/`viewport` 的 `resize` 事件覆盖不到“上方条目变矮、可用空间变大”的情况：内容高度不变，事件不触发，面板会保留旧高度直到重新挂载。需要跟随布局的场景改为在 `context.renderer` 的 `CliRenderEvents.FRAME` 里比较真实布局（`host.viewport.height` 与 `panel.getLayout().top`），变化时才写高度，避免每帧重复渲染。
+- `Renderable.on("resized" / "layout-changed")` 只允许 root renderable，普通节点注册会直接抛错；普通节点可用的尺寸回调是 `resize` / `onSizeChange`。
