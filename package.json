@@ -1,6 +1,6 @@
 {
   "name": "opencode-thinking-sidebar",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "OpenCode TUI plugin that streams the model's reasoning into the session sidebar.",
   "type": "module",
   "exports": {

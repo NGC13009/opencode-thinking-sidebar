@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-13
+
 ### Fixed
 
 - Auto height now refits as soon as the sidebar's free space changes. When the content above the panel is shorter than the viewport, the scrollbox clamps the content height, so no `resize` fired and the panel kept the space it was given until it next remounted. The panel now compares its real layout on each rendered frame and refits when the viewport height or its own start row moved.
@@ -34,6 +36,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Options `height` (default 10 rows) and `maxChars` (default 4,000; range 500–40,000).
 - English and Simplified Chinese documentation, unit and layout tests, and GitHub Actions CI.
 
-[Unreleased]: https://github.com/NGC13009/opencode-thinking-sidebar/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/NGC13009/opencode-thinking-sidebar/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/NGC13009/opencode-thinking-sidebar/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/NGC13009/opencode-thinking-sidebar/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/NGC13009/opencode-thinking-sidebar/releases/tag/v0.1.0
