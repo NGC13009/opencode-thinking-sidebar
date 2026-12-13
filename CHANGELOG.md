@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-13
+
 ### Added
 
 - Smooth bottom follow in the reasoning panel: it advances the scroll offset one row at a time toward the newest text, keeps a two-row buffer, and derives the initial speed from the average content rate over the fill phase, then re-estimates it from recent growth. Speed is capped at 30 rows/s, re-estimated at most every 2 s, and changes by no more than 18%. Scrolling up pauses the follow; returning to the bottom or starting a new round resumes it.
@@ -28,5 +30,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Options `height` (default 10 rows) and `maxChars` (default 4,000; range 500–40,000).
 - English and Simplified Chinese documentation, unit and layout tests, and GitHub Actions CI.
 
-[Unreleased]: https://github.com/NGC13009/opencode-thinking-sidebar/compare/v0.1.0...HEAD
+[Unreleased]: https://github.com/NGC13009/opencode-thinking-sidebar/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/NGC13009/opencode-thinking-sidebar/compare/v0.1.0...v1.0.0
 [0.1.0]: https://github.com/NGC13009/opencode-thinking-sidebar/releases/tag/v0.1.0
