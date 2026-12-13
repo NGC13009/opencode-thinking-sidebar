@@ -1,11 +1,12 @@
 /** @jsxImportSource @opentui/solid */
 // SPDX-License-Identifier: GPL-3.0-only
 // Copyright (C) 2026 NGC13009
-import { BoxRenderable, ScrollBoxRenderable, TextAttributes } from "@opentui/core"
+import { BoxRenderable, ScrollBoxRenderable, TextRenderable, TextAttributes } from "@opentui/core"
 import { Plugin } from "@opencode/plugin/tui"
 import type { ResolvedTheme } from "@opencode/theme/tui"
-import { Show, createEffect, createSignal, on, onCleanup } from "solid-js"
+import { Show, createEffect, createMemo, createSignal, on, onCleanup } from "solid-js"
 import type { Accessor } from "solid-js"
+import { FOLLOW, SmoothFollow, scrollEnd } from "./follow"
 import { applyReasoning, type ReasoningInput, type ReasoningKind, type Thinking } from "./state"
 
 /** 合并流式片段的刷新间隔：思考 token 很密，逐条重排文本会拖慢侧栏。 */
@@ -138,7 +139,7 @@ export default Plugin.define({
   },
 })
 
-function ThinkingPanel(props: {
+export function ThinkingPanel(props: {
   sessionID: string
   state: () => Record<string, Thinking>
   theme: ResolvedTheme
@@ -151,8 +152,13 @@ function ThinkingPanel(props: {
   const [fitted, setFitted] = createSignal<number>()
   let box: ScrollBoxRenderable | undefined
   let panel: BoxRenderable | undefined
+  let body: TextRenderable | undefined
   let host: ScrollBoxRenderable | undefined
   let pending = false
+  // 平滑跟随控制器；滚动位置由它逐行推进，而不是让 scrollbox 直接贴底。
+  const follower = new SmoothFollow()
+  // 上一次由自动跟随写入的滚动行；用于区分用户手动滚动。
+  let shown = 0
 
   const read = () => {
     if (!panel || !host || panel.isDestroyed || host.isDestroyed) return
@@ -176,6 +182,30 @@ function ThinkingPanel(props: {
     host = undefined
   }
 
+  // 写入整数滚动行，并记录自动跟随的当前位置。
+  const apply = (top: number) => {
+    if (!box || box.isDestroyed) return
+    const row = Math.floor(top)
+    if (row !== Math.floor(box.scrollTop)) box.scrollTop = row
+    shown = box.scrollTop
+  }
+
+  // 文本的真实行数；内容不足一屏时 scrollbox 会把内容高度夹到视口，不能拿它测速。
+  const contentRows = () => {
+    if (body && !body.isDestroyed) return Math.max(0, body.scrollHeight)
+    if (box && !box.isDestroyed) return Math.max(0, box.scrollHeight)
+    return 0
+  }
+
+  const reset = (top: number) => {
+    if (!box || box.isDestroyed) {
+      follower.reset(performance.now(), 0, top)
+      return
+    }
+    follower.reset(performance.now(), contentRows(), top)
+    apply(top)
+  }
+
   const sync = () => {
     if (props.height !== AUTO_HEIGHT) return
     const next = panel && !panel.isDestroyed ? findScrollBox(panel) : undefined
@@ -192,25 +222,57 @@ function ThinkingPanel(props: {
     measure()
   }
 
+  // 只有轮次真正变化时才重置；snapshot 每次刷新都会换对象，不能直接听它。
+  const key = createMemo(() => {
+    const entry = current()
+    return entry ? `${entry.messageID}:${entry.ordinal}` : undefined
+  })
+
   createEffect(
     on(
-      () => {
-        const entry = current()
-        return entry ? `${entry.messageID}:${entry.ordinal}` : undefined
+      key,
+      (value) => {
+        if (!value) return
+        // 新一轮从顶部开始；内容重置后 scrollbox 自己也会夹到 0。
+        setFollowing(true)
+        reset(0)
       },
-      () => setFollowing(true),
       { defer: true },
     ),
   )
 
-  onCleanup(detach)
+  // 每个 tick 最多推进一行；根据真实 offset 判断用户是否接管了滚动。
+  const timer = setInterval(() => {
+    if (!box || box.isDestroyed) return
+    const now = performance.now()
+    const height = contentRows()
+    const bottom = scrollEnd(height, box.viewport.height)
+    const actual = box.scrollTop
+    if (!following()) {
+      // 用户手动滚回底部附近后恢复跟随；留出缓冲区，避免内容增长时错过贴底。
+      if (actual >= bottom - FOLLOW.bufferRows) {
+        setFollowing(true)
+        follower.resume(now, height, actual)
+        shown = actual
+      }
+      return
+    }
+    if (actual !== shown) {
+      // 自动跟随没有移动 offset，说明是用户滚动或内容变短后的原生夹取。
+      if (actual >= bottom - 1) {
+        follower.resume(now, height, actual)
+        shown = actual
+      } else {
+        setFollowing(false)
+      }
+      return
+    }
+    const top = follower.advance(now, height, box.viewport.height, current()?.phase === "done")
+    if (top !== undefined) apply(top)
+  }, FOLLOW.tickMs)
 
-  const follow = (position: number) => {
-    if (!box) return
-    const bottom = Math.max(0, box.scrollHeight - box.viewport.height)
-    setFollowing(position >= bottom - 1)
-  }
-  const bars = { visible: false, onChange: follow }
+  onCleanup(detach)
+  onCleanup(() => clearInterval(timer))
 
   return (
     <Show when={current()}>
@@ -231,14 +293,32 @@ function ThinkingPanel(props: {
             {entry().phase === "thinking" ? "Thinking…" : "Thought"}
           </text>
           <scrollbox
-            ref={(value: ScrollBoxRenderable) => (box = value)}
+            ref={(value: ScrollBoxRenderable) => {
+              box = value
+              // Solid 在插入父节点前就调用 ref；等当前渲染结束再往上找宿主滚动区。
+              queueMicrotask(() => {
+                sync()
+                if (!box || box.isDestroyed) return
+                // 首次出现时沿用旧的贴底行为：已经有内容就直接看到末尾。
+                box.afterLayout(() => {
+                  if (!box || box.isDestroyed) return
+                  follower.jump(performance.now(), contentRows(), box.viewport.height)
+                  apply(follower.position)
+                })
+              })
+            }}
             height={props.height === AUTO_HEIGHT ? (fitted() ?? DEFAULT_PANEL_HEIGHT) : props.height}
             flexShrink={0}
-            stickyScroll={following()}
-            stickyStart="bottom"
-            verticalScrollbarOptions={bars}
+            stickyScroll={false}
+            verticalScrollbarOptions={{ visible: false }}
           >
-            <text fg={props.theme.text.muted} wrapMode="word">
+            <text
+              ref={(value: TextRenderable) => {
+                body = value
+              }}
+              fg={props.theme.text.muted}
+              wrapMode="word"
+            >
               {entry().text}
             </text>
           </scrollbox>

@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
-- Sticky-bottom follow in the reasoning panel: it tracks new text while the reader is at the bottom, pauses after scrolling up, and resumes at the bottom or when a new round starts.
+- Smooth bottom follow in the reasoning panel: it advances the scroll offset one row at a time toward the newest text, keeps a two-row buffer, and derives the initial speed from the average content rate over the fill phase, then re-estimates it from recent growth. Speed is capped at 30 rows/s, re-estimated at most every 2 s, and changes by no more than 18%. Scrolling up pauses the follow; returning to the bottom or starting a new round resumes it.
 - Auto-fitting panel height: the default `height: -1` fills the sidebar space left below other entries and re-measures when the terminal or sidebar layout changes.
 
 ### Changed

@@ -9,6 +9,7 @@
   "files": [
     "src/tui.tsx",
     "src/state.ts",
+    "src/follow.ts",
     "README.md",
     "README.zh-CN.md",
     "CHANGELOG.md",

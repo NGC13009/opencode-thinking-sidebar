@@ -1,0 +1,8 @@
+# Solid 的客户端构建（TUI 组件）按 browser 条件解析，测试真实组件时需要它。
+preload = ["@opentui/solid/preload"]
+
+[test]
+preload = ["@opentui/solid/preload"]
+
+[resolve]
+conditions = ["browser"]

@@ -9,7 +9,7 @@ An OpenCode 2.x TUI plugin that streams the model's reasoning into the session s
 
 Because Open Code’s official team still hasn’t built a scrolling dynamic thinking card, I made one myself. I couldn’t add it directly to the main display area, so I put it in the sidebar instead—it works well enough as a stopgap.
 
-It supports auto-sticking to the bottom and manual scrolling to view.
+It supports smooth auto-follow at the bottom and manual scrolling to view.
 
 ![title](title.png)
 
@@ -76,7 +76,9 @@ Rendering lives in `src/tui.tsx`:
 
 - Claims the `append` position of `sidebar.content`, so the panel follows other `append` contributions; their order follows the plugin enable order
 - The `/thinking-sidebar` slash command controls visibility: hiding unregisters the slot, showing registers it again
-- Uses a `scrollbox` pinned to the bottom: it follows new text while at the bottom, pauses while the reader is scrolled up, and resumes at the bottom or when a new round starts
+- Uses a bottom-following `scrollbox`: reasoning text still arrives at the normal cadence, but a separate controller advances the scroll offset one row at a time
+- While auto-following, keeps a two-row buffer above the bottom; the initial speed comes from the average content rate over the fill phase, then it is re-estimated every 2 s; speed is capped at 30 rows/s and changes by no more than 18%
+- Scrolling up pauses the follow and hands the position to the reader; returning to the bottom or starting a new round resumes it
 - Measures the sidebar's visible content area and sizes the panel to the space left below other entries, re-measuring when the terminal or sidebar layout changes
 - Coalesces streaming fragments every 60 ms so each token does not trigger a full text layout
 
@@ -101,11 +103,15 @@ bunx tsc --noEmit
 | --- | --- |
 | `src/tui.tsx` | Plugin entry: event subscriptions, slot and slash command registration, panel rendering |
 | `src/state.ts` | Pure state machine: merge, reset, truncate, and evict sessions |
+| `src/follow.ts` | Smooth-follow controller: advances the scroll offset a row at a time from the measured content rate |
 | `test/state.test.ts` | Unit tests for the state machine |
 | `test/tui.test.ts` | Tests for panel visibility and slot registration |
+| `test/follow.test.ts` | Tests for follow speed, step size, and buffering |
 | `test/layout.test.ts` | Layout test for auto-fitting the panel to the sidebar |
 
 To test a local checkout, point `cli.json` at the directory instead of the published package.
+
+The design behind the smooth follow is written up in [docs/如何实现更丝滑的滚动.md](docs/如何实现更丝滑的滚动.md).
 
 ## License
 

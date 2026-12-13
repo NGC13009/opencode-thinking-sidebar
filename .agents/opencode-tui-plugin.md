@@ -17,3 +17,8 @@
 - `@opentui/solid` 调用 `ref` 时元素还没挂到父节点（`parent` 为 `undefined`）；要向上找祖先或测布局，需 `queueMicrotask` 等本轮插入完成。
 - 侧栏的 `scrollbox.content` 高度至少等于视口高度；要让追加内容正好填满剩余空间，用 `host.viewport.height - panel.getLayout().top`，并在 `host.viewport/content` 的 `resize` 事件里重算，读取尺寸统一放进 `host.afterLayout()`。
 - `testRender` 里 `scrollbox.content.height` 会被视口高度抬高，不能拿它判断是否填满；应断言 `panel.top + panel.height === viewport.height`。
+- 不要依赖 `verticalScrollbarOptions.onChange` 判断用户滚动：程序化写 `scrollTop` 后原生可能异步回放同一 offset，简单标志位会漏掉，导致跟随被误停。应在每个 tick 比较 `box.scrollTop` 与上次自动写入的行。
+- `bun test` 默认按 node 条件把 `solid-js` 解析到 server 构建，测试真实 Solid 组件需要 `bunfig.toml` 的 `[resolve] conditions = ["browser"]` 与 `preload = ["@opentui/solid/preload"]`（`[test]` 下也要写一次）；只测纯逻辑的测试不受影响。
+- `on(accessor, fn)` 只要 accessor 依赖的信号变化就会执行，不会比较 accessor 的返回值；用“sessionID:ordinal”这类派生 key 驱动重置时，必须先用 `createMemo` 包一层，否则每次 snapshot 刷新都会重置滚动位置。
+- `stickyScroll` 在内容增长时会瞬间贴底；要实现逐行平滑跟随必须关闭它，自己用 `scrollHeight - viewport.height` 计算目标，并保证每个 tick 最多推进一行。
+- `scrollbox.scrollHeight` 在内容不足一屏时等于视口高度，而不是文本实际高度；用高度差估计内容增长速度要先等真正溢出，否则会把夹取区间算成零增长。
