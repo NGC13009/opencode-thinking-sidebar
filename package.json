@@ -1,0 +1,63 @@
+{
+  "name": "opencode-thinking-sidebar",
+  "version": "0.1.0",
+  "description": "OpenCode TUI plugin that streams the model's reasoning into the session sidebar.",
+  "type": "module",
+  "exports": {
+    "./tui": "./src/tui.tsx"
+  },
+  "files": [
+    "src/tui.tsx",
+    "src/state.ts",
+    "README.md",
+    "README.zh-CN.md",
+    "CHANGELOG.md",
+    "LICENSE"
+  ],
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "opencode-tui",
+    "tui",
+    "reasoning",
+    "thinking",
+    "sidebar"
+  ],
+  "author": {
+    "name": "NGC13009",
+    "url": "https://github.com/NGC13009"
+  },
+  "license": "GPL-3.0-only",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NGC13009/opencode-thinking-sidebar.git"
+  },
+  "homepage": "https://github.com/NGC13009/opencode-thinking-sidebar#readme",
+  "bugs": {
+    "url": "https://github.com/NGC13009/opencode-thinking-sidebar/issues"
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/",
+    "access": "public"
+  },
+  "dependencies": {
+    "@opencode/plugin": "latest"
+  },
+  "peerDependencies": {
+    "@opentui/core": ">=0.8.0",
+    "@opentui/solid": ">=0.8.0",
+    "solid-js": ">=1.9.0"
+  },
+  "devDependencies": {
+    "@opencode/theme": "^2.5.1",
+    "@opentui/core": "^0.9.13",
+    "@opentui/solid": "^0.9.13",
+    "@types/node": "^24.0.0",
+    "solid-js": "^1.9.0",
+    "typescript": "^5.9.0"
+  },
+  "scripts": {
+    "test": "bun test",
+    "check": "tsc --noEmit"
+  }
+}
